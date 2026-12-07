@@ -29,6 +29,9 @@ maintained by agents, so strict types and a predictable structure matter more th
   the page; the tab bar is laid out below it, not `position: fixed`. iOS can leave a scrolled page's fixed elements
   floating mid-screen after the keyboard closes. The cost: tapping the status bar no longer scrolls to the top.
   Wider screens keep page scrolling, so the keyboard scrolls the page without first focusing the content.
+  As the content area outlives page changes, `useRememberedScroll` places each page: the task lists (board, Me, a
+  child's page) where the user left them, since saving a task opens its list anew (not `navigate(-1)`), and every
+  other page at the top. React Router's `ScrollRestoration` only handles the window and keys places by visit.
 - **Visual design ("Calm Indigo")**: colours, shadows and the font are Tailwind theme tokens in `src/index.css`;
   components use their names (`bg-page`, `bg-surface shadow-card`, `text-ink`, `text-ink-muted`, `brand-*`,
   `meta-*` for meta work, `overdue-*`/`due-today-*` from `dueStatus()`, `points-*`, `done-*`, `danger-*` for errors
