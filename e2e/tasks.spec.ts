@@ -498,3 +498,28 @@ test('family member can make a private task shared by editing it', async ({ page
   await expect(page.getByRole('heading', { level: 1, name: 'Shared tasks' })).toBeVisible();
   await expect(page.getByRole('listitem', { name: 'Buy a present' })).toBeVisible();
 });
+
+test('family member comes back to the same place on the board after editing a task', async ({
+  page,
+}) => {
+  await fakeSupabase(page);
+  await logInAsFamilyMember(page);
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.getByRole('link', { name: 'Shared tasks' }).click();
+  for (const title of ['Dishes', 'Laundry', 'Groceries', 'Vacuum']) {
+    await page.getByRole('link', { name: 'New task' }).click();
+    await page.getByLabel('Task', { exact: true }).fill(title);
+    await page.getByRole('button', { name: 'Create task' }).click();
+    await expect(page.getByRole('listitem', { name: title })).toBeVisible();
+  }
+
+  const edit = page.getByRole('link', { name: 'Edit: Vacuum' });
+  await edit.scrollIntoViewIfNeeded();
+  const before = await edit.boundingBox();
+  await edit.click();
+  await page.getByLabel('Points').fill('4');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+
+  await expect(page.getByRole('listitem', { name: 'Vacuum' }).getByText('4 points')).toBeVisible();
+  await expect.poll(async () => (await edit.boundingBox())?.y).toBe(before?.y);
+});
