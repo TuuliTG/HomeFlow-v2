@@ -3,8 +3,9 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
+import { blockReason } from './guard-git-rules.mjs';
+
 const { tool_input: toolInput } = JSON.parse(readFileSync(0, 'utf8'));
-const command = String(toolInput?.command ?? '');
 
 function currentBranch() {
   try {
@@ -14,19 +15,10 @@ function currentBranch() {
   }
 }
 
-function block(reason) {
+const reason = blockReason(String(toolInput?.command ?? ''), currentBranch());
+if (reason) {
   console.error(
     `${reason} Create a branch named after the change (git switch -c sort-tasks-by-due-date) and open a PR instead.`,
   );
   process.exit(2);
-}
-
-const pushesToMain = /\bgit\s+push\b.*[\s:+](main|master)(\s|$)/.test(command);
-const commitsOrPushes = /\bgit\s+(commit|push)\b/.test(command);
-
-if (pushesToMain) {
-  block('Pushing to main is not allowed.');
-}
-if (commitsOrPushes && ['main', 'master'].includes(currentBranch())) {
-  block('You are on main: committing or pushing here is not allowed.');
 }

@@ -42,6 +42,7 @@ npm run dev
 | `npm run typecheck`           | TypeScript type check                                                   |
 | `npm run knip`                | Find unused files, exports and dependencies                             |
 | `npm test`                    | Unit/component tests (`test:watch` for watch mode, `test:coverage`)     |
+| `npm run test:hooks`          | Tests for the Claude Code hooks in `.claude/hooks`                      |
 | `npm run e2e`                 | Playwright e2e on mobile + desktop (first run `npm run e2e:install`)    |
 | `npm run db:start`            | Start local Supabase (requires Docker; `db:stop` to stop)               |
 | `npm run db:reset`            | Reset the local database and apply all migrations                       |
