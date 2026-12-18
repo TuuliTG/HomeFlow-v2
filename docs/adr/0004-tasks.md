@@ -348,7 +348,7 @@ next one back rather than follow a fixed calendar.
   the task is added (a failure is reported, and the task's card offers "Remind me" again), and for an adults' shared
   task that isn't a routine, to every adult (the default), whoever picks it up, or only the creator:
   `set_shared_task_reminder()` gives each recipient their own reminder, each removable with
-  `clear_task_reminder()`. "Whoever picks it up" waits in `tasks.pickup_remind_at` (no column grants) until
+  `clear_task_reminder()`. "Whoever picks it up" waits in `tasks.pickup_remind_at` (clients can't write it) until
   `pick_up_task()` makes it the picker's own, if its time is still ahead. `take_due_reminders()` sends reminders for
   an open adults' shared task to the adults they were set for, picked up or not. Reminders aren't copied to a repeating task's next occurrence.
 - **Scheduling**: the Me page's _To do_ shows as a **List** (the agenda above), or a timetable of a **Day** or a

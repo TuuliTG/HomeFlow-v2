@@ -196,7 +196,7 @@ export const taskForm = {
     formLabel: (title: string) => `Reminder: ${title}`,
     remindMeAtOptional: 'Remind me at (optional)',
     recipients: {
-      label: 'Send reminder to',
+      label: 'Remind',
       adults: 'All adults',
       picker: 'Whoever picks it up',
       me: 'Only me',

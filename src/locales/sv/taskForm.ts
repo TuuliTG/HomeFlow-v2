@@ -181,7 +181,7 @@ export const taskForm: Messages['taskForm'] = {
     formLabel: (title) => `Påminnelse: ${title}`,
     remindMeAtOptional: 'Tid för påminnelsen (valfritt)',
     recipients: {
-      label: 'Påminnelsen skickas till',
+      label: 'Påminn',
       adults: 'Alla vuxna',
       picker: 'Den som tar uppgiften',
       me: 'Bara mig',

@@ -88,9 +88,9 @@ describe('task reminders', () => {
     renderAppAt('/tasks/new');
 
     await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
-    expect(screen.queryByLabelText('Send reminder to')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Remind')).not.toBeInTheDocument();
     await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(inHours(3)));
-    await user.selectOptions(screen.getByLabelText('Send reminder to'), 'Only me');
+    await user.selectOptions(screen.getByLabelText('Remind'), 'Only me');
     await user.click(screen.getByRole('button', { name: 'Create task' }));
 
     await screen.findByRole('listitem', { name: 'Book the dentist' });
@@ -105,7 +105,7 @@ describe('task reminders', () => {
 
     await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
     await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(inHours(3)));
-    await user.selectOptions(screen.getByLabelText('Send reminder to'), 'Whoever picks it up');
+    await user.selectOptions(screen.getByLabelText('Remind'), 'Whoever picks it up');
     await user.click(screen.getByRole('button', { name: 'Create task' }));
 
     const task = await screen.findByRole('listitem', { name: 'Book the dentist' });

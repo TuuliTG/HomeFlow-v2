@@ -3,7 +3,7 @@
 -- reminder row, so each can still remove theirs with clear_task_reminder().
 
 -- The time a "whoever picks it up" reminder goes off, until someone picks the task up and it becomes their own
--- reminder. No column grants, so only the functions below read or write it.
+-- reminder. Clients can't write it (no column grants for insert or update); it is as readable as the rest of the task.
 alter table public.tasks add column pickup_remind_at timestamptz;
 
 -- Sets (or moves) the reminder of an open adults' shared task for `recipients`: 'me' (the caller), 'picker' (whoever
@@ -26,7 +26,8 @@ begin
   select * into task from public.tasks t
     where t.id = set_shared_task_reminder.task_id
       and t.household_id = (select private.current_household_id())
-      and t.completed_at is null and not t.is_private and not t.for_children;
+      and t.completed_at is null and not t.is_private and not t.for_children
+    for update;
   if task.id is null or private.is_child(auth.uid()) then
     raise exception 'No open shared task for adults with this id' using errcode = 'P0002';
   end if;
@@ -34,6 +35,8 @@ begin
     update public.tasks t set pickup_remind_at = set_shared_task_reminder.remind_at where t.id = task.id;
     return;
   end if;
+  -- Choosing other recipients drops a reminder still waiting for whoever picks the task up.
+  update public.tasks t set pickup_remind_at = null where t.id = task.id;
   insert into public.task_reminders (task_id, user_id, remind_at)
   select task.id, m.user_id, set_shared_task_reminder.remind_at
     from public.household_members m
