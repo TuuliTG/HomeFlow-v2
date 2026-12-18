@@ -189,9 +189,19 @@ export function shownFields({
     points: !isPrivate,
     schedule,
     alreadyDone: schedule && canBeDoneAlready && !isPrivate,
-    /** Only a new private task is the user's to do, so only it can be reminded of from the start. */
-    reminder: canRemind && isPrivate,
+    reminder: canRemind
+      ? reminderAudience({ isChild, isPrivate, forChildren, isRoutine: routine })
+      : null,
   };
+}
+
+/**
+ * Who a new task's reminder goes to, if it can have one: a private task's owner, or every adult for an adults'
+ * shared task that isn't a routine. Other tasks aren't anyone's to do yet (`set_task_reminder()`).
+ */
+function reminderAudience(state: RoutineState & { isRoutine: boolean }): 'owner' | 'adults' | null {
+  if (state.isPrivate) return 'owner';
+  return canBePriority(state) ? 'adults' : null;
 }
 
 interface RoutineState {

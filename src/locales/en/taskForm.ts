@@ -195,6 +195,7 @@ export const taskForm = {
     remindMeLabel: (title: string) => `Remind me: ${title}`,
     formLabel: (title: string) => `Reminder: ${title}`,
     remindMeAtOptional: 'Remind me at (optional)',
+    remindAdultsAtOptional: 'Remind all adults at (optional)',
     remindMeAt: 'Remind me at',
     pastTime: 'Pick a time in the future.',
     tooFar: 'Pick a time within the next year.',

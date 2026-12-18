@@ -64,6 +64,23 @@ describe('task reminders', () => {
     expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBe(at.toISOString());
   });
 
+  it('reminds every adult when set while creating a shared task for adults', async () => {
+    const anna = logInAsFamilyMember();
+    const ben = fakeAuthBackend.addProfile('ben@example.com', 'Ben');
+    fakeHouseholdBackend.addMember(ben.id, 'The Virtanens');
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
+    const at = inHours(3);
+    await user.type(screen.getByLabelText('Remind all adults at (optional)'), toDateTimeLocal(at));
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    await screen.findByRole('listitem', { name: 'Book the dentist' });
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBe(at.toISOString());
+    expect(fakeTasksBackend.reminderOf(ben.id, 'task:0')).toBe(at.toISOString());
+  });
+
   it("can't be set in the past when a task is created", async () => {
     logInAsFamilyMember();
     const user = userEvent.setup();

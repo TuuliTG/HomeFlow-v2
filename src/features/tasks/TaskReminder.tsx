@@ -10,7 +10,7 @@ import {
 } from '@/features/tasks/reminder';
 import type { Task } from '@/features/tasks/task';
 import { useSchedules } from '@/features/tasks/useSchedules';
-import { useClearReminder, useReminders, useSetReminder } from '@/features/tasks/useTasks';
+import { useClearReminder, useReminders, useSetReminder } from '@/features/tasks/useReminders';
 import { useMessages } from '@/lib/i18n/i18n';
 
 interface TaskReminderProps {

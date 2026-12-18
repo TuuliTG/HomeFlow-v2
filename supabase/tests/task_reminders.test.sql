@@ -2,7 +2,7 @@
 -- Anna and Ben share a household. Anna has a private task and picks up a shared one; Ben has picked up another.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'anna@example.com'),
@@ -95,6 +95,41 @@ select throws_ok(
   'P0002', null,
   'a member cannot set a reminder for another member''s private task'
 );
+
+-- An adult can remind every adult of a shared task for adults, whoever picks it up; a child is not reminded.
+select lives_ok(
+  format($$ select public.set_task_reminder_for_adults(%L, now() + interval '1 hour') $$, current_setting('test.dentist')),
+  'an adult can set a reminder for every adult for a shared task'
+);
+select results_eq(
+  $$ select count(*)::int from public.task_reminders r join public.tasks t on t.id = r.task_id where t.title = 'Book dentist' $$,
+  $$ values (1) $$,
+  'the adult sees only their own copy of the reminder'
+);
+select throws_ok(
+  format($$ select public.set_task_reminder_for_adults(%L, now() + interval '1 hour') $$, current_setting('test.present')),
+  'P0002', null,
+  'a private task cannot be reminded of for every adult'
+);
+reset role;
+select results_eq(
+  $$ select user_id from public.task_reminders r join public.tasks t on t.id = r.task_id where t.title = 'Book dentist' order by 1 $$,
+  $$ values ('11111111-1111-1111-1111-111111111111'::uuid), ('22222222-2222-2222-2222-222222222222'::uuid) $$,
+  'every adult in the household gets a reminder'
+);
+delete from public.task_reminders r using public.tasks t where t.id = r.task_id and t.title = 'Book dentist';
+update public.household_members set is_child = true where user_id = '22222222-2222-2222-2222-222222222222';
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
+select throws_ok(
+  format($$ select public.set_task_reminder_for_adults(%L, now() + interval '1 hour') $$, current_setting('test.dentist')),
+  'P0002', null,
+  'a child cannot remind adults'
+);
+reset role;
+update public.household_members set is_child = false where user_id = '22222222-2222-2222-2222-222222222222';
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
 
 -- Anna sets one more reminder and removes it, then puts the vacuuming back.
 set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';

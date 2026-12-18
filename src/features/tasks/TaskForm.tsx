@@ -165,7 +165,7 @@ export function TaskForm({
       showInvalid(parsed.path, parsed.message);
       return;
     }
-    const reminder = checkPickedReminder(remindAt, shown.reminder, t);
+    const reminder = checkPickedReminder(remindAt, shown.reminder !== null, t);
     if ('error' in reminder) {
       setError({ field: null, message: reminder.error });
       return;
@@ -278,7 +278,7 @@ export function TaskForm({
             />
           )}
 
-          <TaskReminderField offered={shown.reminder} value={remindAt} onChange={setRemindAt} />
+          <TaskReminderField audience={shown.reminder} value={remindAt} onChange={setRemindAt} />
 
           {error && (
             <p id={errorId} role="alert" className="text-danger-700 text-sm">

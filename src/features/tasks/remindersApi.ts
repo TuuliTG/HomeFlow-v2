@@ -28,6 +28,18 @@ export async function setTaskReminder(taskId: string, remindAt: string): Promise
   if (error) throw error;
 }
 
+/**
+ * Asks for a push notification about an open shared task for adults at `remindAt` (ISO timestamp) for every
+ * adult in the household, replacing their earlier reminders for it. Not for a child to ask.
+ */
+export async function setAdultsTaskReminder(taskId: string, remindAt: string): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('set_task_reminder_for_adults', {
+    task_id: taskId,
+    remind_at: remindAt,
+  });
+  if (error) throw error;
+}
+
 /** Removes the user's reminder for a task. */
 export async function clearTaskReminder(taskId: string): Promise<void> {
   const { error } = await getSupabaseClient().rpc('clear_task_reminder', { task_id: taskId });
