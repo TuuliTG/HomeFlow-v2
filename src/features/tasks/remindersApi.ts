@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { ReminderRecipients } from '@/features/tasks/reminder';
 import type { TaskReminder } from '@/features/tasks/task';
 import { getSupabaseClient } from '@/lib/supabase';
 
@@ -29,13 +30,18 @@ export async function setTaskReminder(taskId: string, remindAt: string): Promise
 }
 
 /**
- * Asks for a push notification about an open shared task for adults at `remindAt` (ISO timestamp) for every
- * adult in the household, replacing their earlier reminders for it. Not for a child to ask.
+ * Asks for a push notification about an open shared task for adults at `remindAt` (ISO timestamp) for
+ * `recipients`, replacing their earlier reminders for it. Not for a child to ask.
  */
-export async function setAdultsTaskReminder(taskId: string, remindAt: string): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('set_task_reminder_for_adults', {
+export async function setSharedTaskReminder(
+  taskId: string,
+  remindAt: string,
+  recipients: ReminderRecipients,
+): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('set_shared_task_reminder', {
     task_id: taskId,
     remind_at: remindAt,
+    recipients,
   });
   if (error) throw error;
 }

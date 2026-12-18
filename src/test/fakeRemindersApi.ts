@@ -1,5 +1,6 @@
 import type * as remindersApi from '@/features/tasks/remindersApi';
 import { fakeAuthBackend } from '@/test/fakeAuthApi';
+import { pickupReminders } from '@/test/fakePickupReminders';
 import { fakeHouseholdBackend } from '@/test/fakeHouseholdApi';
 import {
   fakeTasksBackend,
@@ -30,20 +31,29 @@ export const setTaskReminder: typeof remindersApi.setTaskReminder = (taskId, rem
     fakeTasksBackend.setReminderAs(userId, taskId, remindAt);
   });
 
-export const setAdultsTaskReminder: typeof remindersApi.setAdultsTaskReminder = (
+export const setSharedTaskReminder: typeof remindersApi.setSharedTaskReminder = (
   taskId,
   remindAt,
+  recipients,
 ) =>
   asCurrentUser((userId) => {
-    // Like `set_task_reminder_for_adults()`: an adult's open shared task for adults, for every adult.
+    // Like `set_shared_task_reminder()`: an adult's open shared task for adults.
     const task = openTaskOf(userId, taskId);
     if (fakeHouseholdBackend.isChild(userId) || task.isPrivate || task.forChildren) {
       throw new Error(`${taskId} is not a shared task for adults`);
     }
-    for (const memberId of fakeHouseholdBackend.memberIdsOf(task.householdId)) {
-      if (!fakeHouseholdBackend.isChild(memberId)) {
-        reminders.set(memberId, new Map(reminders.get(memberId)).set(taskId, remindAt));
-      }
+    const adults = fakeHouseholdBackend
+      .memberIdsOf(task.householdId)
+      .filter((memberId) => !fakeHouseholdBackend.isChild(memberId));
+    // Nobody has picked the task up yet: the reminder waits for whoever does (`givePickupReminderTo`).
+    if (recipients === 'picker' && task.pickedUpBy === null) {
+      pickupReminders.set(taskId, remindAt);
+      return;
+    }
+    const chosen =
+      recipients === 'adults' ? adults : [recipients === 'me' ? userId : (task.pickedUpBy ?? '')];
+    for (const memberId of chosen) {
+      reminders.set(memberId, new Map(reminders.get(memberId)).set(taskId, remindAt));
     }
   });
 

@@ -24,7 +24,8 @@ import {
   useSetFavouriteTask,
   useTaskSuggestions,
 } from '@/features/tasks/useTasks';
-import { useSetAdultsReminder, useSetReminder } from '@/features/tasks/useReminders';
+import type { ReminderToSave } from '@/features/tasks/reminder';
+import { useSetReminder, useSetSharedReminder } from '@/features/tasks/useReminders';
 import { useLoggedInUser } from '@/lib/auth';
 import { useMessages } from '@/lib/i18n/i18n';
 import { reportError } from '@/lib/monitoring';
@@ -114,7 +115,7 @@ function useSaveNewTask(userId: string, isChild: boolean, householdId: string | 
   const planNewTask = usePlanNewTask(userId);
   const completeTask = useCompleteTask(userId);
   const setReminder = useSetReminder(userId);
-  const setAdultsReminder = useSetAdultsReminder(userId);
+  const setSharedReminder = useSetSharedReminder(userId);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const startsAt = startFromLink(searchParams);
@@ -143,17 +144,17 @@ function useSaveNewTask(userId: string, isChild: boolean, householdId: string | 
     await navigate(paths.meAs(parseToDoView(searchParams.get('view'))));
   }
 
-  async function remind(taskId: string, task: NewTask, remindAt: string) {
-    const set = task.isPrivate ? setReminder : setAdultsReminder;
+  async function remind(taskId: string, task: NewTask, { remindAt, recipients }: ReminderToSave) {
     try {
-      await set.mutateAsync({ taskId, remindAt });
+      if (task.isPrivate) await setReminder.mutateAsync({ taskId, remindAt });
+      else await setSharedReminder.mutateAsync({ taskId, remindAt, recipients });
     } catch (error) {
       // The task was added, so the form isn't the place to say so: its card offers "Remind me" again.
       void reportError(error);
     }
   }
 
-  async function save(task: NewTask, images: DraftImage[], { isDone, remindAt }: SaveOptions) {
+  async function save(task: NewTask, images: DraftImage[], { isDone, reminder }: SaveOptions) {
     let taskId: string;
     try {
       taskId = await addTask.mutateAsync({
@@ -167,7 +168,7 @@ function useSaveNewTask(userId: string, isChild: boolean, householdId: string | 
       await navigate(paths.editTask(error.taskId), { state: imagesNotSavedState });
       return;
     }
-    if (remindAt !== undefined && !isDone) await remind(taskId, task, remindAt);
+    if (reminder && !isDone) await remind(taskId, task, reminder);
     if (isDone) await markDone(taskId, task);
     // Only children plan tasks for children.
     else if (startsAt === null || !canDoTask(task, isChild)) await navigate(paths.taskList(task));
@@ -180,7 +181,7 @@ function useSaveNewTask(userId: string, isChild: boolean, householdId: string | 
       planNewTask.isPending ||
       completeTask.isPending ||
       setReminder.isPending ||
-      setAdultsReminder.isPending,
+      setSharedReminder.isPending,
     // A task done already isn't planned in the timetable.
     canBeDoneAlready: startsAt === null,
     save,

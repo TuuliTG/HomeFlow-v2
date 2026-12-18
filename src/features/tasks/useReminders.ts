@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   clearTaskReminder,
   fetchReminders,
-  setAdultsTaskReminder,
+  setSharedTaskReminder,
   setTaskReminder,
 } from '@/features/tasks/remindersApi';
+import type { ReminderRecipients } from '@/features/tasks/reminder';
 import { tasksKey } from '@/features/tasks/useTasks';
 
 /**
@@ -30,12 +31,19 @@ export function useSetReminder(userId: string) {
   });
 }
 
-/** Reminds every adult in the household of an adults' shared task. */
-export function useSetAdultsReminder(userId: string) {
+/** Reminds the chosen adults of an adults' shared task. */
+export function useSetSharedReminder(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ taskId, remindAt }: { taskId: string; remindAt: string }) =>
-      setAdultsTaskReminder(taskId, remindAt),
+    mutationFn: ({
+      taskId,
+      remindAt,
+      recipients,
+    }: {
+      taskId: string;
+      remindAt: string;
+      recipients: ReminderRecipients;
+    }) => setSharedTaskReminder(taskId, remindAt, recipients),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKey(userId) }),
   });
 }

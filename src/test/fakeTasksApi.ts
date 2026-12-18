@@ -1,5 +1,6 @@
 import type * as tasksApi from '@/features/tasks/api';
 import { canDoTask, type NewTask } from '@/features/tasks/task';
+import { givePickupReminderTo } from '@/test/fakePickupReminders';
 import { fakeAuthBackend } from '@/test/fakeAuthApi';
 import { fakeHouseholdBackend } from '@/test/fakeHouseholdApi';
 import { fakeRequestsBackend } from '@/test/fakeRequestsApi';
@@ -184,6 +185,7 @@ export function asCurrentUser<T>(change: (userId: string) => T): Promise<T> {
 export const pickUpTask: typeof tasksApi.pickUpTask = (taskId) =>
   asCurrentUser((userId) => {
     fakeTasksBackend.pickUpTaskAs(userId, taskId);
+    givePickupReminderTo(userId, taskId);
   });
 
 export const putBackTask: typeof tasksApi.putBackTask = (taskId) =>

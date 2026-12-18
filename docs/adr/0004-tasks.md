@@ -346,9 +346,11 @@ next one back rather than follow a fixed calendar.
   than an hour late, so a reminder is sent at most once, and not for a task done meanwhile or after an outage. The
   app hides reminders whose time has passed. The New task form offers a time for a private task, set right after
   the task is added (a failure is reported, and the task's card offers "Remind me" again), and for an adults' shared
-  task that isn't a routine: `set_task_reminder_for_adults()` then gives every adult in the household their own
-  reminder, each removable with `clear_task_reminder()`, and `take_due_reminders()` sends them whoever picks the task
-  up, as long as it is open. Reminders aren't copied to a repeating task's next occurrence.
+  task that isn't a routine, to every adult (the default), whoever picks it up, or only the creator:
+  `set_shared_task_reminder()` gives each recipient their own reminder, each removable with
+  `clear_task_reminder()`. "Whoever picks it up" waits in `tasks.pickup_remind_at` (no column grants) until
+  `pick_up_task()` makes it the picker's own, if its time is still ahead. `take_due_reminders()` sends reminders for
+  an open adults' shared task to the adults they were set for, picked up or not. Reminders aren't copied to a repeating task's next occurrence.
 - **Scheduling**: the Me page's _To do_ shows as a **List** (the agenda above), or a timetable of a **Day** or a
   **Week** from Monday (`?view=`), where a member plans when to do each task that is theirs to do, as a block with a
   start and a length. `task_schedules` (one per task and user, `starts_at` timestamptz, `duration_minutes` 5–720)

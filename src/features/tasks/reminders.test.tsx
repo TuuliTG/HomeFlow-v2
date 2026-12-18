@@ -53,7 +53,6 @@ describe('task reminders', () => {
     renderAppAt('/tasks/new');
 
     await user.type(await screen.findByLabelText('Task'), 'Buy a present');
-    expect(screen.queryByLabelText('Remind me at (optional)')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Private' }));
     const at = inHours(3);
     await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(at));
@@ -73,12 +72,48 @@ describe('task reminders', () => {
 
     await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
     const at = inHours(3);
-    await user.type(screen.getByLabelText('Remind all adults at (optional)'), toDateTimeLocal(at));
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(at));
     await user.click(screen.getByRole('button', { name: 'Create task' }));
 
     await screen.findByRole('listitem', { name: 'Book the dentist' });
     expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBe(at.toISOString());
     expect(fakeTasksBackend.reminderOf(ben.id, 'task:0')).toBe(at.toISOString());
+  });
+
+  it('can go only to whoever creates a shared task', async () => {
+    const anna = logInAsFamilyMember();
+    const ben = fakeAuthBackend.addProfile('ben@example.com', 'Ben');
+    fakeHouseholdBackend.addMember(ben.id, 'The Virtanens');
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
+    expect(screen.queryByLabelText('Send reminder to')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(inHours(3)));
+    await user.selectOptions(screen.getByLabelText('Send reminder to'), 'Only me');
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    await screen.findByRole('listitem', { name: 'Book the dentist' });
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).not.toBeNull();
+    expect(fakeTasksBackend.reminderOf(ben.id, 'task:0')).toBeNull();
+  });
+
+  it('can wait for whoever picks a shared task up', async () => {
+    const anna = logInAsFamilyMember();
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(inHours(3)));
+    await user.selectOptions(screen.getByLabelText('Send reminder to'), 'Whoever picks it up');
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    const task = await screen.findByRole('listitem', { name: 'Book the dentist' });
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBeNull();
+    await user.click(within(task).getByRole('button', { name: 'Pick up: Book the dentist' }));
+
+    expect(await within(task).findByText(/^Reminder /)).toBeInTheDocument();
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).not.toBeNull();
   });
 
   it("can't be set in the past when a task is created", async () => {

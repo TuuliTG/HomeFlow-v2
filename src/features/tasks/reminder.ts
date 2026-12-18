@@ -36,19 +36,38 @@ export function invalidReminderMessage(remindAt: Date, t: Messages): string | nu
   return null;
 }
 
+/** Who an adults' shared task's reminder goes to: the adult adding it, whoever picks it up, or every adult. */
+export type ReminderRecipients = 'me' | 'picker' | 'adults';
+
+/** The reminder being picked on the new task form: a local "YYYY-MM-DDTHH:mm" or '' for none, and who gets it. */
+export interface PickedReminder {
+  at: string;
+  recipients: ReminderRecipients;
+}
+
+/** A reminder to save with a new task: when (ISO timestamp) and who gets it. */
+export interface ReminderToSave {
+  remindAt: string;
+  recipients: ReminderRecipients;
+}
+
+export const NO_REMINDER: PickedReminder = { at: '', recipients: 'adults' };
+
 /**
- * The reminder picked on the new task form ('' for none, ignored unless `offered`) as the ISO time to save
- * with the task, or why it can't be used.
+ * The reminder picked on the new task form (ignored unless `offered`) as the ISO time to save with the task and
+ * who gets it, or why it can't be used.
  */
 export function checkPickedReminder(
-  picked: string,
+  picked: PickedReminder,
   offered: boolean,
   t: Messages,
-): { error: string } | { remindAt?: string } {
-  if (!offered || picked === '') return {};
-  const remindAt = new Date(picked);
+): { error: string } | { reminder?: ReminderToSave } {
+  if (!offered || picked.at === '') return {};
+  const remindAt = new Date(picked.at);
   const error = invalidReminderMessage(remindAt, t);
-  return error ? { error } : { remindAt: remindAt.toISOString() };
+  return error
+    ? { error }
+    : { reminder: { remindAt: remindAt.toISOString(), recipients: picked.recipients } };
 }
 
 function isSameDay(a: Date, b: Date): boolean {

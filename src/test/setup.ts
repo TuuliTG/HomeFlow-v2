@@ -8,6 +8,7 @@ import { fakeGoalsBackend } from '@/test/fakeGoalsApi';
 import { fakeHouseholdBackend } from '@/test/fakeHouseholdApi';
 import { fakeImagesBackend } from '@/test/fakeImagesApi';
 import { fakeNewsBackend } from '@/test/fakeNewsApi';
+import { pickupReminders } from '@/test/fakePickupReminders';
 import { fakeRequestsBackend } from '@/test/fakeRequestsApi';
 import { fakeSchedulesBackend } from '@/test/fakeSchedulesApi';
 import { fakeTasksBackend } from '@/test/fakeTasksBackend';
@@ -63,6 +64,7 @@ afterEach(() => {
   fakeAuthBackend.reset();
   fakeHouseholdBackend.reset();
   fakeTasksBackend.reset();
+  pickupReminders.clear();
   fakeFavouritesBackend.reset();
   fakeSchedulesBackend.reset();
   fakeRequestsBackend.reset();
