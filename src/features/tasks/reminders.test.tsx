@@ -47,6 +47,36 @@ describe('task reminders', () => {
     expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBe(at.toISOString());
   });
 
+  it('can be set already when a private task is created', async () => {
+    const anna = logInAsFamilyMember();
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Buy a present');
+    expect(screen.queryByLabelText('Remind me at (optional)')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Private' }));
+    const at = inHours(3);
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(at));
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    const task = await screen.findByRole('listitem', { name: 'Buy a present' });
+    expect(await within(task).findByText(/^Reminder /)).toBeInTheDocument();
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBe(at.toISOString());
+  });
+
+  it("can't be set in the past when a task is created", async () => {
+    logInAsFamilyMember();
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Buy a present');
+    await user.click(screen.getByRole('button', { name: 'Private' }));
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(inHours(-2)));
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pick a time in the future.');
+  });
+
   it('starts half an hour before the time the task is scheduled for', async () => {
     const anna = logInAsFamilyMember();
     addPrivateTask(anna.id, 'Buy a present');

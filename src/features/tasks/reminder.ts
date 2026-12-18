@@ -28,6 +28,29 @@ export function suggestedReminderTime(now: Date, scheduledAt?: string): string {
   return toDateTimeLocal(nextHour);
 }
 
+/** Why the chosen time can't be used for a reminder, if it can't. */
+export function invalidReminderMessage(remindAt: Date, t: Messages): string | null {
+  const time = remindAt.getTime();
+  if (Number.isNaN(time) || time <= Date.now()) return t.taskForm.reminder.pastTime;
+  if (time > Date.now() + MAX_REMINDER_AHEAD_MS) return t.taskForm.reminder.tooFar;
+  return null;
+}
+
+/**
+ * The reminder picked on the new task form ('' for none, ignored unless `offered`) as the ISO time to save
+ * with the task, or why it can't be used.
+ */
+export function checkPickedReminder(
+  picked: string,
+  offered: boolean,
+  t: Messages,
+): { error: string } | { remindAt?: string } {
+  if (!offered || picked === '') return {};
+  const remindAt = new Date(picked);
+  const error = invalidReminderMessage(remindAt, t);
+  return error ? { error } : { remindAt: remindAt.toISOString() };
+}
+
 function isSameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
 }

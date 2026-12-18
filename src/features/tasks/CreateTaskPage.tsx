@@ -22,6 +22,7 @@ import {
   useFavouriteTasks,
   useMembership,
   useSetFavouriteTask,
+  useSetReminder,
   useTaskSuggestions,
 } from '@/features/tasks/useTasks';
 import { useLoggedInUser } from '@/lib/auth';
@@ -96,6 +97,7 @@ function NewTaskForm({ userId, isChild, householdId }: NewTaskFormProps) {
         currentUserId={userId}
         submitLabel={t.taskForm.create.submit}
         isSaving={saveTask.isSaving}
+        canRemind
         canBeDoneAlready={saveTask.canBeDoneAlready}
         onSave={saveTask.save}
       />
@@ -111,6 +113,7 @@ function useSaveNewTask(userId: string, isChild: boolean, householdId: string | 
   const addTask = useAddTask(userId);
   const planNewTask = usePlanNewTask(userId);
   const completeTask = useCompleteTask(userId);
+  const setReminder = useSetReminder(userId);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const startsAt = startFromLink(searchParams);
@@ -139,7 +142,16 @@ function useSaveNewTask(userId: string, isChild: boolean, householdId: string | 
     await navigate(paths.meAs(parseToDoView(searchParams.get('view'))));
   }
 
-  async function save(task: NewTask, images: DraftImage[], { isDone }: SaveOptions) {
+  async function remind(taskId: string, remindAt: string) {
+    try {
+      await setReminder.mutateAsync({ taskId, remindAt });
+    } catch (error) {
+      // The task was added, so the form isn't the place to say so: its card offers "Remind me" again.
+      void reportError(error);
+    }
+  }
+
+  async function save(task: NewTask, images: DraftImage[], { isDone, remindAt }: SaveOptions) {
     let taskId: string;
     try {
       taskId = await addTask.mutateAsync({
@@ -153,6 +165,7 @@ function useSaveNewTask(userId: string, isChild: boolean, householdId: string | 
       await navigate(paths.editTask(error.taskId), { state: imagesNotSavedState });
       return;
     }
+    if (remindAt !== undefined && task.isPrivate && !isDone) await remind(taskId, remindAt);
     if (isDone) await markDone(taskId, task);
     // Only children plan tasks for children.
     else if (startsAt === null || !canDoTask(task, isChild)) await navigate(paths.taskList(task));
@@ -160,7 +173,8 @@ function useSaveNewTask(userId: string, isChild: boolean, householdId: string | 
   }
 
   return {
-    isSaving: addTask.isPending || planNewTask.isPending || completeTask.isPending,
+    isSaving:
+      addTask.isPending || planNewTask.isPending || completeTask.isPending || setReminder.isPending,
     // A task done already isn't planned in the timetable.
     canBeDoneAlready: startsAt === null,
     save,

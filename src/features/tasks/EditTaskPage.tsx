@@ -113,6 +113,7 @@ function EditTask({ task, userId, isChild }: { task: Task; userId: string; isChi
         />
       ) : (
         <TaskForm
+          canRemind={false}
           initial={task}
           initialImages={imagesBefore}
           isChild={isChild}

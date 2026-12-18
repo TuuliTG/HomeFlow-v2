@@ -148,6 +148,8 @@ function taskInput(values: FieldValues, isChild: boolean) {
 /** What the form says about a task it saves besides the task itself. */
 export interface SaveOptions {
   isDone: boolean;
+  /** When to remind the user of the new task (ISO timestamp), if they asked to be. */
+  remindAt?: string;
 }
 
 interface FormState {
@@ -158,6 +160,7 @@ interface FormState {
   canBeDoneAlready: boolean;
   isAlways: boolean;
   isRoutine: boolean;
+  canRemind: boolean;
 }
 
 /**
@@ -172,6 +175,7 @@ export function shownFields({
   canBeDoneAlready,
   isAlways,
   isRoutine,
+  canRemind,
 }: FormState) {
   const routine = isRoutine && canBeRoutine({ isChild, isPrivate, forChildren });
   /**
@@ -185,6 +189,8 @@ export function shownFields({
     points: !isPrivate,
     schedule,
     alreadyDone: schedule && canBeDoneAlready && !isPrivate,
+    /** Only a new private task is the user's to do, so only it can be reminded of from the start. */
+    reminder: canRemind && isPrivate,
   };
 }
 

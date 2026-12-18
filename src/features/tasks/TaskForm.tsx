@@ -27,6 +27,8 @@ import { type FavouriteTasks, TaskTitleField } from '@/features/tasks/TaskTitleF
 import { ScheduleFields } from '@/features/tasks/TaskTimingFields';
 import { TaskTypeField } from '@/features/tasks/TaskTypeField';
 import { useTaskFieldRefs, useTaskFormFields } from '@/features/tasks/useTaskFormFields';
+import { checkPickedReminder } from '@/features/tasks/reminder';
+import { TaskReminderField } from '@/features/tasks/TaskReminderField';
 import { useMessages } from '@/lib/i18n/i18n';
 
 interface FormError {
@@ -55,6 +57,8 @@ interface TaskFormProps {
   currentUserId: string;
   submitLabel: string;
   isSaving: boolean;
+  /** Offers to set a reminder, for a new private task, which is the user's to do from the start. */
+  canRemind: boolean;
   /** Offers to add the task as already done, which then has no due date. */
   canBeDoneAlready?: boolean;
   /**
@@ -92,6 +96,7 @@ export function TaskForm({
   currentUserId,
   submitLabel,
   isSaving,
+  canRemind,
   canBeDoneAlready = false,
   onSave,
 }: TaskFormProps) {
@@ -105,6 +110,7 @@ export function TaskForm({
     canBeDoneAlready,
     isAlways: fields.isAlways,
     isRoutine: fields.isRoutine,
+    canRemind,
   });
   const earlier = offeredSuggestions(suggestions, isChild);
   const readyMade = useReadyMadeTasks({
@@ -115,6 +121,7 @@ export function TaskForm({
     earlier,
   });
   const [isDone, setIsDone] = useState(false);
+  const [remindAt, setRemindAt] = useState('');
   const [images, setImages] = useState(() => savedImages(initialImages));
   const [isPreparingImages, setIsPreparingImages] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
@@ -158,8 +165,13 @@ export function TaskForm({
       showInvalid(parsed.path, parsed.message);
       return;
     }
+    const reminder = checkPickedReminder(remindAt, shown.reminder, t);
+    if ('error' in reminder) {
+      setError({ field: null, message: reminder.error });
+      return;
+    }
     // The check mark keeps its value while hidden, so it counts only while shown.
-    onSave(parsed.data, images, { isDone: isDone && shown.alreadyDone }).catch(() => {
+    onSave(parsed.data, images, { isDone: isDone && shown.alreadyDone, ...reminder }).catch(() => {
       setError({ field: null, message: t.taskForm.errors.saveFailed });
     });
   }
@@ -265,6 +277,8 @@ export function TaskForm({
               }}
             />
           )}
+
+          <TaskReminderField offered={shown.reminder} value={remindAt} onChange={setRemindAt} />
 
           {error && (
             <p id={errorId} role="alert" className="text-danger-700 text-sm">

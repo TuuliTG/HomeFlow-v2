@@ -3,6 +3,7 @@ import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 import { inputClassName } from '@/components/ui/formStyles';
 import {
   describeReminder,
+  invalidReminderMessage,
   MAX_REMINDER_AHEAD_MS,
   suggestedReminderTime,
   toDateTimeLocal,
@@ -10,7 +11,7 @@ import {
 import type { Task } from '@/features/tasks/task';
 import { useSchedules } from '@/features/tasks/useSchedules';
 import { useClearReminder, useReminders, useSetReminder } from '@/features/tasks/useTasks';
-import { type Messages, useMessages } from '@/lib/i18n/i18n';
+import { useMessages } from '@/lib/i18n/i18n';
 
 interface TaskReminderProps {
   task: Task;
@@ -123,14 +124,6 @@ interface ReminderFormProps extends TaskReminderProps {
   onClose: () => void;
 }
 
-/** Why the chosen time can't be used, if it can't. */
-function invalidTimeMessage(remindAt: Date, t: Messages): string | null {
-  const time = remindAt.getTime();
-  if (Number.isNaN(time) || time <= Date.now()) return t.taskForm.reminder.pastTime;
-  if (time > Date.now() + MAX_REMINDER_AHEAD_MS) return t.taskForm.reminder.tooFar;
-  return null;
-}
-
 function ReminderForm({ task, currentUserId, initialValue, onClose }: ReminderFormProps) {
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -155,7 +148,7 @@ function ReminderForm({ task, currentUserId, initialValue, onClose }: ReminderFo
   function save(event: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     const remindAt = new Date(value);
-    const message = invalidTimeMessage(remindAt, messages);
+    const message = invalidReminderMessage(remindAt, messages);
     setInvalidTime(message);
     if (message) return;
     setReminder.mutate(

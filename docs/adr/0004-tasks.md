@@ -344,7 +344,8 @@ next one back rather than follow a fixed calendar.
   notification to the owner's devices, opening My tasks. It takes them with `take_due_reminders()` (service role
   only), which deletes every due reminder and returns those whose task is still theirs and open and that are less
   than an hour late, so a reminder is sent at most once, and not for a task done meanwhile or after an outage. The
-  app hides reminders whose time has passed. Reminders aren't copied to a repeating task's next occurrence.
+  app hides reminders whose time has passed. The New task form offers a time for a private task, set right after
+  the task is added (a failure is reported, and the task's card offers "Remind me" again). Reminders aren't copied to a repeating task's next occurrence.
 - **Scheduling**: the Me page's _To do_ shows as a **List** (the agenda above), or a timetable of a **Day** or a
   **Week** from Monday (`?view=`), where a member plans when to do each task that is theirs to do, as a block with a
   start and a length. `task_schedules` (one per task and user, `starts_at` timestamptz, `duration_minutes` 5–720)

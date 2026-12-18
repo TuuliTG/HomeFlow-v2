@@ -179,6 +179,7 @@ export const taskForm: Messages['taskForm'] = {
     remindMe: 'Påminn mig',
     remindMeLabel: (title) => `Påminn mig: ${title}`,
     formLabel: (title) => `Påminnelse: ${title}`,
+    remindMeAtOptional: 'Tid för påminnelsen (valfritt)',
     remindMeAt: 'Tid för påminnelsen',
     pastTime: 'Välj en tidpunkt i framtiden.',
     tooFar: 'Välj en tidpunkt inom det närmaste året.',
