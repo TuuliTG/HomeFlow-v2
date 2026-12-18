@@ -28,6 +28,48 @@ export function suggestedReminderTime(now: Date, scheduledAt?: string): string {
   return toDateTimeLocal(nextHour);
 }
 
+/** Why the chosen time can't be used for a reminder, if it can't. */
+export function invalidReminderMessage(remindAt: Date, t: Messages): string | null {
+  const time = remindAt.getTime();
+  if (Number.isNaN(time) || time <= Date.now()) return t.taskForm.reminder.pastTime;
+  if (time > Date.now() + MAX_REMINDER_AHEAD_MS) return t.taskForm.reminder.tooFar;
+  return null;
+}
+
+/** Who an adults' shared task's reminder goes to: the adult adding it, whoever picks it up, or every adult. */
+export type ReminderRecipients = 'me' | 'picker' | 'adults';
+
+/** The reminder being picked on the new task form: a local "YYYY-MM-DDTHH:mm" or '' for none, and who gets it. */
+export interface PickedReminder {
+  at: string;
+  recipients: ReminderRecipients;
+}
+
+/** A reminder to save with a new task: when (ISO timestamp) and who gets it. */
+export interface ReminderToSave {
+  remindAt: string;
+  recipients: ReminderRecipients;
+}
+
+export const NO_REMINDER: PickedReminder = { at: '', recipients: 'adults' };
+
+/**
+ * The reminder picked on the new task form (ignored unless `offered`) as the ISO time to save with the task and
+ * who gets it, or why it can't be used.
+ */
+export function checkPickedReminder(
+  picked: PickedReminder,
+  offered: boolean,
+  t: Messages,
+): { error: string } | { reminder?: ReminderToSave } {
+  if (!offered || picked.at === '') return {};
+  const remindAt = new Date(picked.at);
+  const error = invalidReminderMessage(remindAt, t);
+  return error
+    ? { error }
+    : { reminder: { remindAt: remindAt.toISOString(), recipients: picked.recipients } };
+}
+
 function isSameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
 }

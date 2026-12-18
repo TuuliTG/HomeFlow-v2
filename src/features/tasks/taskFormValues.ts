@@ -7,6 +7,7 @@ import {
   type TaskSuggestion,
 } from '@/features/tasks/task';
 import { repeatDays, repeatFieldValue } from '@/features/tasks/taskRepeat';
+import type { ReminderToSave } from '@/features/tasks/reminder';
 import type { Messages } from '@/lib/i18n/i18n';
 
 /**
@@ -148,6 +149,8 @@ function taskInput(values: FieldValues, isChild: boolean) {
 /** What the form says about a task it saves besides the task itself. */
 export interface SaveOptions {
   isDone: boolean;
+  /** The reminder to set for the new task, if they asked for one; a private task's goes to its owner. */
+  reminder?: ReminderToSave;
 }
 
 interface FormState {
@@ -158,6 +161,7 @@ interface FormState {
   canBeDoneAlready: boolean;
   isAlways: boolean;
   isRoutine: boolean;
+  canRemind: boolean;
 }
 
 /**
@@ -172,6 +176,7 @@ export function shownFields({
   canBeDoneAlready,
   isAlways,
   isRoutine,
+  canRemind,
 }: FormState) {
   const routine = isRoutine && canBeRoutine({ isChild, isPrivate, forChildren });
   /**
@@ -185,7 +190,19 @@ export function shownFields({
     points: !isPrivate,
     schedule,
     alreadyDone: schedule && canBeDoneAlready && !isPrivate,
+    reminder: canRemind
+      ? reminderAudience({ isChild, isPrivate, forChildren, isRoutine: routine })
+      : null,
   };
+}
+
+/**
+ * Who a new task's reminder goes to, if it can have one: a private task's owner, or every adult for an adults'
+ * shared task that isn't a routine. Other tasks aren't anyone's to do yet (`set_task_reminder()`).
+ */
+function reminderAudience(state: RoutineState & { isRoutine: boolean }): 'owner' | 'adults' | null {
+  if (state.isPrivate) return 'owner';
+  return canBePriority(state) ? 'adults' : null;
 }
 
 interface RoutineState {

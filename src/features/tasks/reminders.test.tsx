@@ -47,6 +47,88 @@ describe('task reminders', () => {
     expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBe(at.toISOString());
   });
 
+  it('can be set already when a private task is created', async () => {
+    const anna = logInAsFamilyMember();
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Buy a present');
+    await user.click(screen.getByRole('button', { name: 'Private' }));
+    const at = inHours(3);
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(at));
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    const task = await screen.findByRole('listitem', { name: 'Buy a present' });
+    expect(await within(task).findByText(/^Reminder /)).toBeInTheDocument();
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBe(at.toISOString());
+  });
+
+  it('reminds every adult when set while creating a shared task for adults', async () => {
+    const anna = logInAsFamilyMember();
+    const ben = fakeAuthBackend.addProfile('ben@example.com', 'Ben');
+    fakeHouseholdBackend.addMember(ben.id, 'The Virtanens');
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
+    const at = inHours(3);
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(at));
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    await screen.findByRole('listitem', { name: 'Book the dentist' });
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBe(at.toISOString());
+    expect(fakeTasksBackend.reminderOf(ben.id, 'task:0')).toBe(at.toISOString());
+  });
+
+  it('can go only to whoever creates a shared task', async () => {
+    const anna = logInAsFamilyMember();
+    const ben = fakeAuthBackend.addProfile('ben@example.com', 'Ben');
+    fakeHouseholdBackend.addMember(ben.id, 'The Virtanens');
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
+    expect(screen.queryByLabelText('Remind')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(inHours(3)));
+    await user.selectOptions(screen.getByLabelText('Remind'), 'Only me');
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    await screen.findByRole('listitem', { name: 'Book the dentist' });
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).not.toBeNull();
+    expect(fakeTasksBackend.reminderOf(ben.id, 'task:0')).toBeNull();
+  });
+
+  it('can wait for whoever picks a shared task up', async () => {
+    const anna = logInAsFamilyMember();
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Book the dentist');
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(inHours(3)));
+    await user.selectOptions(screen.getByLabelText('Remind'), 'Whoever picks it up');
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    const task = await screen.findByRole('listitem', { name: 'Book the dentist' });
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).toBeNull();
+    await user.click(within(task).getByRole('button', { name: 'Pick up: Book the dentist' }));
+
+    expect(await within(task).findByText(/^Reminder /)).toBeInTheDocument();
+    expect(fakeTasksBackend.reminderOf(anna.id, 'task:0')).not.toBeNull();
+  });
+
+  it("can't be set in the past when a task is created", async () => {
+    logInAsFamilyMember();
+    const user = userEvent.setup();
+    renderAppAt('/tasks/new');
+
+    await user.type(await screen.findByLabelText('Task'), 'Buy a present');
+    await user.click(screen.getByRole('button', { name: 'Private' }));
+    await user.type(screen.getByLabelText('Remind me at (optional)'), toDateTimeLocal(inHours(-2)));
+    await user.click(screen.getByRole('button', { name: 'Create task' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pick a time in the future.');
+  });
+
   it('starts half an hour before the time the task is scheduled for', async () => {
     const anna = logInAsFamilyMember();
     addPrivateTask(anna.id, 'Buy a present');

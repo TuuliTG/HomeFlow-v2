@@ -179,6 +179,13 @@ export const taskForm: Messages['taskForm'] = {
     remindMe: 'Muistuta minua',
     remindMeLabel: (title) => `Muistuta minua: ${title}`,
     formLabel: (title) => `Muistutus: ${title}`,
+    remindMeAtOptional: 'Muistutuksen aika (valinnainen)',
+    recipients: {
+      label: 'Muistuta',
+      adults: 'Kaikille aikuisille',
+      picker: 'Tehtävän ottajalle',
+      me: 'Vain minulle',
+    },
     remindMeAt: 'Muistutuksen aika',
     pastTime: 'Valitse tuleva ajankohta.',
     tooFar: 'Valitse ajankohta seuraavan vuoden sisältä.',
